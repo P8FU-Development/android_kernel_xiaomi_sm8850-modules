@@ -4163,7 +4163,14 @@ int fts_thp_ic_write_interfaces(u8 addr, s32* value, int value_len)
 {
     u8 hex[4];
     u8 writebuf[512];
-    int input = value[0];
+    int input;
+
+    if (!value || value_len < 1 || value_len > (int)(sizeof(writebuf) - 1)) {
+        FTS_ERROR("invalid thp ic write len:%d", value_len);
+        return -EINVAL;
+    }
+
+    input = value[0];
     writebuf[0] = addr;
     if (htc_ic_mode == IC_MODE_44) {
         int i = 0;
