@@ -2708,7 +2708,10 @@ int fts_test_exit(struct fts_ts_data *ts_data)
 	proc->tp_selftest_proc = NULL;
 	proc->tp_data_dump_proc = NULL;
 	sysfs_remove_group(&ts_data->dev->kobj, &fts_test_attribute_group);
-	fts_free(fts_ftest);
+	if (fts_ftest) {
+		fts_free(fts_ftest);
+		fts_ftest = NULL;
+	}
 	FTS_TEST_FUNC_EXIT();
 	return 0;
 }
