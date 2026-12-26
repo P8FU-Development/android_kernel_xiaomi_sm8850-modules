@@ -384,7 +384,7 @@ static int lpi_config_set(struct pinctrl_dev *pctldev, unsigned int pin,
 		param = pinconf_to_config_param(configs[i]);
 		arg = pinconf_to_config_argument(configs[i]);
 
-		dev_err(pctldev->dev, "%s: param: %d arg: %d pin: %d\n",
+		dev_dbg(pctldev->dev, "%s: param: %d arg: %d pin: %d\n",
 			__func__, param, arg, pin);
 
 		switch (param) {
