@@ -144,7 +144,7 @@ xiaomi_touch_data_t *get_xiaomi_touch_data(s8 touch_id)
 		LOG_ERROR("touch id %d hasn't select, return!", touch_id);
 		return NULL;
 	} else if (!(xiaomi_touch.panel_register_mask & (1 << touch_id))) {
-		LOG_ERROR("panel in touch id %d hasn't register, return!", touch_id);
+		LOG_DEBUG("panel in touch id %d hasn't register, return!", touch_id);
 		return NULL;
 	}
 	return &xiaomi_touch.xiaomi_touch_data[touch_id];
@@ -155,7 +155,7 @@ xiaomi_touch_driver_param_t *get_xiaomi_touch_driver_param(s8 touch_id)
 	if (IS_TOUCH_ID_INVALID(touch_id)) {
 		return NULL;
 	} else if (!(xiaomi_touch.panel_register_mask & (1 << touch_id))) {
-		LOG_ERROR("panel in touch id %d hasn't register, return!", touch_id);
+		LOG_DEBUG("panel in touch id %d hasn't register, return!", touch_id);
 		return NULL;
 	}
 	return &xiaomi_touch.xiaomi_touch_driver_param[touch_id];

@@ -182,7 +182,8 @@ static int lpi_gpio_read(struct lpi_gpio_pad *pad, unsigned int addr)
 		return 0;
 	}
 	pm_runtime_get_sync(lpi_dev);
-	pr_err("%s(): Vishnu state->core_hw_vote_status:%d\n",__func__,state->core_hw_vote_status);
+	pr_debug("%s: core_hw_vote_status=%d\n", __func__,
+		 state->core_hw_vote_status);
 	mutex_lock(&state->core_hw_vote_lock);
 	if (!state->core_hw_vote_status) {
 		if (__ratelimit(&rtl))
@@ -991,7 +992,8 @@ int lpi_pinctrl_runtime_resume(struct device *dev)
 	} else {
 		state->core_hw_vote_status = true;
 	}
-	dev_err(dev, "%s():: state->core_hw_vote_status: %d\n",__func__,state->core_hw_vote_status);
+	dev_dbg(dev, "%s: core_hw_vote_status=%d\n", __func__,
+		state->core_hw_vote_status);
 	if (state->core_hw_vote_status)
 		msm_common_vote_against_sleep(true);
 	pm_runtime_set_autosuspend_delay(dev, LPI_AUTO_SUSPEND_DELAY);
@@ -1015,7 +1017,8 @@ int lpi_pinctrl_runtime_suspend(struct device *dev)
 		hw_vote = state->lpass_audio_hw_vote;
 	}
 
-	dev_err(dev, "%s():: state->core_hw_vote_status: %d\n",__func__,state->core_hw_vote_status);
+	dev_dbg(dev, "%s: core_hw_vote_status=%d\n", __func__,
+		state->core_hw_vote_status);
 	mutex_lock(&state->core_hw_vote_lock);
 	if (state->core_hw_vote_status) {
 		msm_common_vote_against_sleep(false);
