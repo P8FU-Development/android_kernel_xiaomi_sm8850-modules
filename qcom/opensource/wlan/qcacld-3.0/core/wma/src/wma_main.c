@@ -5335,10 +5335,18 @@ static void wma_update_fw_config(struct wlan_objmgr_psoc *psoc,
 #ifdef IPA_OFFLOAD
 static void wma_set_tx_partition_base(uint32_t value)
 {
-	cdp_ipa_set_uc_tx_partition_base(
-			cds_get_context(QDF_MODULE_ID_SOC),
-			(struct cdp_cfg *)cds_get_context(QDF_MODULE_ID_CFG),
-			value);
+	ol_txrx_soc_handle soc = cds_get_context(QDF_MODULE_ID_SOC);
+	struct cdp_cfg *cfg = cds_get_context(QDF_MODULE_ID_CFG);
+
+	/* WMI service-ready can arrive before the IPA config context is attached. */
+	if (!soc || !cfg) {
+		wma_debug("Skipping IPA TX partition update: context not ready");
+		return;
+	}
+
+	if (cdp_ipa_set_uc_tx_partition_base(soc, cfg, value) !=
+	    QDF_STATUS_SUCCESS)
+		wma_err("Failed to set IPA TX MSDU partition base");
 	wma_debug("TX_MSDU_ID_PARTITION=%d", value);
 }
 #else
