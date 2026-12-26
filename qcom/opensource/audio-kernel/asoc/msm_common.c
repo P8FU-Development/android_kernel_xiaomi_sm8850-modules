@@ -1201,7 +1201,7 @@ int msm_common_vote_against_sleep(bool enable)
 	int ret = 0;
 
 	mutex_lock(&vote_against_sleep_lock);
-	pr_err("%s: vote against sleep enable: %d sleep cnt: %d", __func__,
+	pr_debug("%s: vote against sleep enable: %d sleep cnt: %d", __func__,
 			enable, vote_against_sleep_cnt);
 
 	if (enable) {
@@ -1221,7 +1221,7 @@ int msm_common_vote_against_sleep(bool enable)
 			vote_against_sleep_cnt--;
 	}
 
-	pr_err("%s: vote against sleep vote ret: %d\n", __func__, ret);
+	pr_debug("%s: vote against sleep vote ret: %d\n", __func__, ret);
 	mutex_unlock(&vote_against_sleep_lock);
 	return ret;
 }
