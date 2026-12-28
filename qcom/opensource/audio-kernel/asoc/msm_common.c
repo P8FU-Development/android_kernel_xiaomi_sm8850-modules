@@ -558,7 +558,7 @@ int msm_common_snd_startup(struct snd_pcm_substream *substream)
 	const char *stream_name = rtd->dai_link->stream_name;
 	int index = get_mi2s_tdm_auxpcm_intf_index(stream_name);
 
-	dev_err(rtd->card->dev,
+	dev_dbg(rtd->card->dev,
 		"%s: substream = %s  stream = %d\n",
 		__func__, substream->name, substream->stream);
 
@@ -603,7 +603,7 @@ void msm_common_snd_shutdown(struct snd_pcm_substream *substream)
 	unsigned int rate = runtime->rate;
 
 	memset(&intf_clk_cfg, 0, sizeof(struct clk_cfg));
-	pr_err("%s(): substream = %s  stream = %d\n", __func__,
+	pr_debug("%s(): substream = %s  stream = %d\n", __func__,
 			substream->name, substream->stream);
 
 	if (!pdata) {
