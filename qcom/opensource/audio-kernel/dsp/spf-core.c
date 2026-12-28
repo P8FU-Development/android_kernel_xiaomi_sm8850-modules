@@ -132,10 +132,11 @@ static bool __spf_core_is_apm_ready(struct spf_core *core)
 	pkt.hdr.src_domain_id = GPR_IDS_DOMAIN_ID_APPS_V;
 	pkt.hdr.opcode = APM_CMD_GET_SPF_STATE;
 
-	dev_err_ratelimited(spf_core_priv->dev, "%s: send_command ret\n", __func__);
-
 	rc = gpr_send_pkt(adev, &pkt);
 	if (rc < 0) {
+		dev_dbg_ratelimited(spf_core_priv->dev,
+				    "%s: APM state request deferred: %d\n",
+				    __func__, rc);
 		ret = false;
 		goto done;
 	}
@@ -281,7 +282,7 @@ EXPORT_SYMBOL_GPL(spf_core_apm_close_all);
 static int spf_core_probe(struct gpr_device *adev)
 {
 	struct spf_core *core;
-	pr_err("%s",__func__);
+	dev_dbg(&adev->dev, "%s\n", __func__);
 	if (!spf_core_priv) {
 		pr_err("%s: spf_core platform probe not yet done\n", __func__);
 		return -EPROBE_DEFER;
@@ -339,13 +340,13 @@ static struct gpr_driver qcom_spf_core_driver = {
 static void spf_core_add_child_devices(struct work_struct *work)
 {
 	int ret;
-        pr_err("%s:enumarate machine driver\n", __func__);
+	dev_dbg(spf_core_priv->dev, "Enumerating audio machine driver\n");
 
 	if (spf_core_is_apm_ready(ADD_CHILD_DEVICES_APM_TIMEOUT_MS)) {
-		dev_err(spf_core_priv->dev, "%s: apm is up\n",
+		dev_info(spf_core_priv->dev, "%s: APM is ready\n",
 			__func__);
 	} else {
-		dev_err(spf_core_priv->dev, "%s: apm is not up\n",
+		dev_warn(spf_core_priv->dev, "%s: APM did not become ready\n",
 			__func__);
 		return;
 	}
@@ -363,7 +364,7 @@ static void spf_core_add_child_devices(struct work_struct *work)
 static int spf_core_platform_driver_probe(struct platform_device *pdev)
 {
 	int ret = 0;
-        pr_err("%s",__func__);
+	dev_dbg(&pdev->dev, "%s\n", __func__);
 
 	spf_core_priv = devm_kzalloc(&pdev->dev, sizeof(struct spf_core_private), GFP_KERNEL);
 	if (!spf_core_priv)
