@@ -856,7 +856,7 @@ void hdd_enable_host_offloads(struct hdd_adapter *adapter,
 	vdev = hdd_objmgr_get_vdev_by_user(adapter->deflink,
 					   WLAN_OSIF_POWER_ID);
 	if (!vdev) {
-		hdd_err("vdev is NULL");
+		hdd_debug("skip host offloads: vdev is not available");
 		goto out;
 	}
 
@@ -898,7 +898,7 @@ void hdd_disable_host_offloads(struct hdd_adapter *adapter,
 	vdev = hdd_objmgr_get_vdev_by_user(adapter->deflink,
 					   WLAN_OSIF_POWER_ID);
 	if (!vdev) {
-		hdd_err("vdev is NULL");
+		hdd_debug("skip host offloads: vdev is not available");
 		goto out;
 	}
 
