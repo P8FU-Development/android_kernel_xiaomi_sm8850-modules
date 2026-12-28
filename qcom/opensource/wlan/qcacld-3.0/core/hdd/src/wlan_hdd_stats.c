@@ -7134,13 +7134,17 @@ static void wlan_hdd_fill_station_info(struct wlan_objmgr_psoc *psoc,
  */
 static uint32_t hdd_get_rate_flags_ht(uint32_t rate,
 				      uint8_t nss,
-				      uint8_t mcs)
+				      uint8_t *mcs)
 {
 	struct index_data_rate_type *mcs_rate;
 	uint32_t flags = 0;
+	uint32_t found_flags = 0;
+	int found_mcs = -1;
+	int i, rate_idx;
 
-	if (nss < 1 || nss > 2 || mcs >= ARRAY_SIZE(supported_mcs_rate_nss1)) {
-		hdd_err("Unsupported HT rate nss %d mcs %d", nss, mcs);
+	if (nss < 1 || nss > 2 ||
+	    *mcs >= ARRAY_SIZE(supported_mcs_rate_nss1)) {
+		hdd_debug("Unsupported HT rate nss %d mcs %d", nss, *mcs);
 		return flags;
 	}
 
@@ -7148,21 +7152,43 @@ static uint32_t hdd_get_rate_flags_ht(uint32_t rate,
 		((nss == 1) ? &supported_mcs_rate_nss1 :
 		 &supported_mcs_rate_nss2);
 
-	if (rate == mcs_rate[mcs].supported_rate[0]) {
-		flags |= TX_RATE_HT20;
-	} else if (rate == mcs_rate[mcs].supported_rate[1]) {
-		flags |= TX_RATE_HT40;
-	} else if (rate == mcs_rate[mcs].supported_rate[2]) {
-		flags |= TX_RATE_HT20;
-		flags |= TX_RATE_SGI;
-	} else if (rate == mcs_rate[mcs].supported_rate[3]) {
-		flags |= TX_RATE_HT40;
-		flags |= TX_RATE_SGI;
-	} else {
-		hdd_err("invalid params rate %d nss %d mcs %d",
-			rate, nss, mcs);
-	}
+	for (i = -1; i < (int)ARRAY_SIZE(supported_mcs_rate_nss1); i++) {
+		int index = i < 0 ? *mcs : i;
+		uint32_t candidate = 0;
 
+		if (i >= 0 && index == *mcs)
+			continue;
+		for (rate_idx = 0; rate_idx < 4; rate_idx++) {
+			if (rate != mcs_rate[index].supported_rate[rate_idx])
+				continue;
+			candidate = rate_idx == 0 ? TX_RATE_HT20 :
+				    rate_idx == 1 ? TX_RATE_HT40 :
+				    rate_idx == 2 ? TX_RATE_HT20 | TX_RATE_SGI :
+						    TX_RATE_HT40 | TX_RATE_SGI;
+			break;
+		}
+		if (!candidate)
+			continue;
+		if (i < 0) {
+			flags = candidate;
+			goto rate_found;
+		}
+		if (found_mcs >= 0 &&
+		    (found_mcs != index || found_flags != candidate)) {
+			hdd_debug("Ambiguous HT rate %d nss %d", rate, nss);
+			return 0;
+		}
+		found_mcs = index;
+		found_flags = candidate;
+	}
+	if (found_mcs >= 0) {
+		*mcs = found_mcs;
+		return found_flags;
+	}
+	hdd_debug("Unmatched HT rate %d nss %d mcs %d", rate, nss, *mcs);
+	return 0;
+
+	rate_found:
 	return flags;
 }
 
@@ -7347,7 +7373,7 @@ static uint32_t hdd_get_rate_flags(uint32_t rate,
 	uint32_t flags = 0;
 
 	if (mode == DOT11_N)
-		flags = hdd_get_rate_flags_ht(rate, nss, *mcs);
+		flags = hdd_get_rate_flags_ht(rate, nss, mcs);
 	else if (mode == DOT11_AC)
 		flags = hdd_get_rate_flags_vht(rate, nss, mcs);
 	else if (mode == DOT11_AX)
