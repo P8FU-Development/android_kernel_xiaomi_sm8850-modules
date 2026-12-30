@@ -4867,11 +4867,11 @@ static int cnss_pci_suspend_driver(struct cnss_pci_data *pci_priv)
 	if (test_bit(CNSS_DRIVER_REGISTERED, &plat_priv->driver_state) &&
 	    driver_ops && driver_ops->suspend) {
 		ret = driver_ops->suspend(pci_dev, state);
-		if (ret) {
+		if (ret == -EBUSY || ret == -EAGAIN)
+			cnss_pr_dbg("Host driver deferred suspend, err = %d\n", ret);
+		else if (ret)
 			cnss_pr_err("Failed to suspend host driver, err = %d\n",
 				    ret);
-			ret = -EAGAIN;
-		}
 	}
 
 	return ret;
