@@ -1642,7 +1642,6 @@ void pmo_core_psoc_target_suspend_acknowledge(void *context, bool wow_nack,
 	psoc_ctx = pmo_psoc_get_priv(psoc);
 
 	pmo_core_set_wow_nack(psoc_ctx, wow_nack, reason_code);
-	qdf_event_set(&psoc_ctx->wow.target_suspend);
 	if (!pmo_tgt_psoc_get_runtime_pm_inprogress(psoc)) {
 		if (wow_nack)
 			qdf_wake_lock_timeout_acquire(
@@ -1651,6 +1650,8 @@ void pmo_core_psoc_target_suspend_acknowledge(void *context, bool wow_nack,
 		else
 			cdp_process_wow_ack_rsp(dp_soc, OL_TXRX_PDEV_ID);
 	}
+	/* Finish ACK handling before the waiter suspends or resumes the bus. */
+	qdf_event_set(&psoc_ctx->wow.target_suspend);
 
 	pmo_psoc_put_ref(psoc);
 out:
