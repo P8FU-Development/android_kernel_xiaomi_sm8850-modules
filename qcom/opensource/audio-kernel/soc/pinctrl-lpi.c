@@ -567,7 +567,7 @@ int lpi_pinctrl_suspend(struct device *dev)
 {
 	int ret = 0;
 
-	dev_err(dev, "%s: system suspend\n", __func__);
+	dev_dbg(dev, "%s: system suspend\n", __func__);
 
 	if ((!pm_runtime_enabled(dev) || !pm_runtime_suspended(dev))) {
 		ret = lpi_pinctrl_runtime_suspend(dev);
