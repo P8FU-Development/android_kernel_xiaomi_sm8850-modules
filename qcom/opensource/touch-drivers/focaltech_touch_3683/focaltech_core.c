@@ -3231,6 +3231,23 @@ static int fts_htc_enable_empty_int(bool en)
 	return ret;
 }
 
+static int fts_set_fod_attention_mode(bool enabled)
+{
+	u8 state;
+	int ret;
+
+	ret = fts_read_reg(FTS_REG_GESTURE_SUPPORT, &state);
+	if (ret < 0)
+		return ret;
+
+	/* Match the stock FT3683 FOD attention states and preserve other gestures. */
+	state = (state & ~BIT(6)) | BIT(7);
+	if (enabled)
+		state |= BIT(6);
+
+	return fts_write_reg(FTS_REG_GESTURE_SUPPORT, state);
+}
+
 void fts_set_cur_value(int mode_input, int *value_input)
 {
 	int mode = mode_input;
@@ -3241,6 +3258,10 @@ void fts_set_cur_value(int mode_input, int *value_input)
 		FTS_ERROR("Error, fts_data is NULL or the parameter is incorrect");
 		return;
 	}
+
+	/* The HAL sends this reset even though stock FT3683 has no handler for it. */
+	if (mode == IC_MODE_57 && value == 0)
+		return;
 
 	if (fts_data->suspended && mode_input != DATA_MODE_138 &&
 	    mode_input != DATA_MODE_174) {
@@ -3362,6 +3383,13 @@ void fts_set_cur_value(int mode_input, int *value_input)
 		ret = fts_thp_ic_write_interfaces(0x11, &value, 2);
 		if (ret < 0)
 			FTS_ERROR("set idle report rate %d failed: %d", value, ret);
+		return;
+	}
+
+	if (mode == DATA_MODE_175) {
+		ret = fts_set_fod_attention_mode(value != 0);
+		if (ret < 0)
+			FTS_ERROR("Failed to set FOD attention mode %d: %d", value, ret);
 		return;
 	}
 

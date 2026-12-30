@@ -87,6 +87,7 @@ enum THP_IC_MODE_TYPE {
 	IC_MODE_54							= THP_IC_CMD_BASE + 55,
 	IC_MODE_55							= THP_IC_CMD_BASE + 56,
 	IC_MODE_56							= THP_IC_CMD_BASE + 57,
+	IC_MODE_57							= THP_IC_CMD_BASE + 58,
 };
 
 enum ioctl_cmd {
