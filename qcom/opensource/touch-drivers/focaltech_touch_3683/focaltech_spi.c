@@ -84,7 +84,7 @@ static int fts_spi_transfer(u8 *tx_buf, u8 *rx_buf, u32 len)
     spi_message_add_tail(&xfer, &msg);
 
 #if defined(CONFIG_PM) && FTS_PATCH_COMERR_PM
-	if (fts_data && fts_data->pm_suspend) {
+	if (fts_data && smp_load_acquire(&fts_data->pm_suspend)) {
 		FTS_ERROR("system suspend, don't transfer.");
 		return -EACCES;
 	}
@@ -179,11 +179,10 @@ int fts_write(u8 *writebuf, u32 writelen)
     mutex_lock(&ts_data->bus_lock);
 #if defined(CONFIG_PM) && FTS_PATCH_COMERR_PM
     pm_stay_awake(fts_data->dev);
-	if (ts_data->pm_suspend) {
-		FTS_ERROR("Touch is in pm_suspend status!\n");
+	if (smp_load_acquire(&ts_data->pm_suspend)) {
 		ret = wait_for_completion_timeout(&ts_data->pm_completion, msecs_to_jiffies(500));
 		if (!ret) {
-			ret = -EINVAL;
+			ret = -ETIMEDOUT;
 			FTS_ERROR("wait_for_completion_timeout!\n");
 			goto err_write;
 		}
@@ -288,11 +287,10 @@ int fts_read(u8 *cmd, u32 cmdlen, u8 *data, u32 datalen)
     mutex_lock(&ts_data->bus_lock);
 #if defined(CONFIG_PM) && FTS_PATCH_COMERR_PM
     pm_stay_awake(fts_data->dev);
-	if (ts_data->pm_suspend) {
-		FTS_ERROR("Touch is in pm_suspend status!\n");
+	if (smp_load_acquire(&ts_data->pm_suspend)) {
 		ret = wait_for_completion_timeout(&ts_data->pm_completion, msecs_to_jiffies(500));
 		if (!ret) {
-			ret = -EINVAL;
+			ret = -ETIMEDOUT;
 			FTS_ERROR("wait_for_completion_timeout!\n");
 			goto err_read;
 		}
@@ -399,11 +397,10 @@ int fts_spi_transfer_direct(u8 *writebuf, u32 writelen, u8 *readbuf, u32 readlen
     mutex_lock(&ts_data->bus_lock);
 #if defined(CONFIG_PM) && FTS_PATCH_COMERR_PM
     pm_stay_awake(fts_data->dev);
-	if (ts_data->pm_suspend) {
-		FTS_ERROR("Touch is in pm_suspend status!\n");
+	if (smp_load_acquire(&ts_data->pm_suspend)) {
 		ret = wait_for_completion_timeout(&ts_data->pm_completion, msecs_to_jiffies(500));
 		if (!ret) {
-			ret = -EINVAL;
+			ret = -ETIMEDOUT;
 			FTS_ERROR("wait_for_completion_timeout!\n");
 			goto err_spi_dir;
 		}

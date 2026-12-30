@@ -312,8 +312,8 @@ void fts_tp_state_recovery(struct fts_ts_data *ts_data)
 	int ret = 0;
 	FTS_FUNC_ENTER();
 	fts_wait_tp_to_valid();
-	if (ts_data->charger_status)
-		fts_charger_on(ts_data, 1);
+	if (ts_data->charger_status >= 0)
+		fts_charger_on(ts_data, ts_data->charger_status);
 	fts_gesture_recovery(ts_data);
 	if (ts_data->enable_touch_raw &&
 	    fts_valid_thp_report_rate(ts_data->report_rate_status)) {
@@ -1667,7 +1667,7 @@ static irqreturn_t fts_irq_handler(int irq, void *data)
     }
 #if defined(CONFIG_PM) && FTS_PATCH_COMERR_PM
     // touch_irq_boost();
-    if ((ts_data->suspended) && (ts_data->pm_suspend)) {
+    if ((ts_data->suspended) && (smp_load_acquire(&ts_data->pm_suspend))) {
         if (!wait_for_completion_timeout(
                   &ts_data->pm_completion,
                   msecs_to_jiffies(FTS_TIMEOUT_COMERR_PM))) {
@@ -4955,9 +4955,9 @@ static int fts_ts_resume(struct device *dev)
 	}
 	fts_ex_mode_recovery(ts_data);
 	fts_esdcheck_resume(ts_data);
-	/* enable charger mode */
-	if (ts_data->charger_status)
-		fts_write_reg(FTS_REG_CHARGER_MODE_EN, true);
+	/* Restore the last reported charging bit, including unplugged. */
+	if (ts_data->charger_status >= 0)
+		fts_write_reg(FTS_REG_CHARGER_MODE_EN, ts_data->charger_status & 1);
 	if (ts_data->palm_sensor_switch)
 		fts_palm_on(ts_data, 1);
 	if (ts_data->gesture_support && !ts_data->poweroff_on_sleep) {
@@ -4989,8 +4989,8 @@ static int fts_pm_suspend(struct device *dev)
     struct fts_ts_data *ts_data = dev_get_drvdata(dev);
 
     FTS_INFO("system enters into pm_suspend");
-    ts_data->pm_suspend = true;
     reinit_completion(&ts_data->pm_completion);
+    smp_store_release(&ts_data->pm_suspend, true);
     return 0;
 }
 
@@ -4999,8 +4999,9 @@ static int fts_pm_resume(struct device *dev)
     struct fts_ts_data *ts_data = dev_get_drvdata(dev);
 
     FTS_INFO("system resumes from pm_suspend");
-    ts_data->pm_suspend = false;
-    complete(&ts_data->pm_completion);
+    WRITE_ONCE(ts_data->pm_suspend, false);
+    /* Both the IRQ thread and SPI callers can be waiting for this resume. */
+    complete_all(&ts_data->pm_completion);
     return 0;
 }
 
