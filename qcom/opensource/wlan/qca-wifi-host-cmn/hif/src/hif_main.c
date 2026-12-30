@@ -1641,6 +1641,8 @@ uint32_t hif_reg_window_read(struct hif_softc *scn, uint32_t offset)
 QDF_STATUS hif_try_prevent_ep_vote_access(struct hif_opaque_softc *hif_ctx)
 {
 	struct hif_softc *scn = HIF_GET_SOFTC(hif_ctx);
+	int dp_vote_access = qdf_atomic_read(&scn->dp_ep_vote_access);
+	int ep_vote_access = qdf_atomic_read(&scn->ep_vote_access);
 	uint32_t work_drain_wait_cnt = 0;
 	uint32_t wait_cnt = 0;
 	int work = 0;
@@ -1652,12 +1654,8 @@ QDF_STATUS hif_try_prevent_ep_vote_access(struct hif_opaque_softc *hif_ctx)
 
 	while ((work = hif_get_num_pending_work(scn))) {
 		if (++work_drain_wait_cnt > HIF_WORK_DRAIN_WAIT_CNT) {
-			qdf_atomic_set(&scn->dp_ep_vote_access,
-				       HIF_EP_VOTE_ACCESS_ENABLE);
-			qdf_atomic_set(&scn->ep_vote_access,
-				       HIF_EP_VOTE_ACCESS_ENABLE);
 			hif_err("timeout wait for pending work %d ", work);
-			return QDF_STATUS_E_FAULT;
+			goto restore_vote_access;
 		}
 		qdf_sleep(10);
 	}
@@ -1668,12 +1666,18 @@ QDF_STATUS hif_try_prevent_ep_vote_access(struct hif_opaque_softc *hif_ctx)
 	while (pld_is_pci_ep_awake(scn->qdf_dev->dev)) {
 		if (++wait_cnt > HIF_EP_WAKE_RESET_WAIT_CNT) {
 			hif_err("Release EP vote is not proceed by Fw");
-			return QDF_STATUS_E_FAULT;
+			goto restore_vote_access;
 		}
 		qdf_sleep(5);
 	}
 
 	return QDF_STATUS_SUCCESS;
+
+restore_vote_access:
+	/* Suspend failed. Restore both access modes before the caller resumes traffic. */
+	qdf_atomic_set(&scn->dp_ep_vote_access, dp_vote_access);
+	qdf_atomic_set(&scn->ep_vote_access, ep_vote_access);
+	return QDF_STATUS_E_FAULT;
 }
 
 QDF_STATUS hif_set_ep_intermediate_vote_access(struct hif_opaque_softc *hif_ctx)
