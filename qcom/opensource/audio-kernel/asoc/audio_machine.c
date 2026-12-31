@@ -1661,11 +1661,11 @@ static int msm_populate_dai_link_component_of_node(
 
 				np = dai_link[i].codecs[j].of_node;
 				if (!of_device_is_available(np)) {
-				    dev_err_ratelimited(cdev, "%s: codec is disabled: %s\n",
-								__func__,
-								np->full_name);
-							dai_link[i].codecs[j].of_node = NULL;
-							continue;
+					dev_dbg(cdev, "%s: skipping disabled codec %pOF\n",
+						__func__, np);
+					of_node_put(np);
+					dai_link[i].codecs[j].of_node = NULL;
+					continue;
 				}
 
 				codecs_enabled++;
