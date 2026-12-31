@@ -1373,7 +1373,11 @@ static int __wlan_hdd_bus_suspend(struct wow_enable_params wow_params,
 					       &pmo_params);
 	err = qdf_status_to_os_return(status);
 	if (err) {
-		hdd_err("Failed pmo bus suspend: %d", status);
+		/* A WoW NACK can defer system suspend until the next attempt. */
+		if (err == -EAGAIN)
+			hdd_debug("PMO deferred bus suspend: %d", err);
+		else
+			hdd_err("Failed pmo bus suspend: %d", status);
 		goto late_hif_resume;
 	}
 
