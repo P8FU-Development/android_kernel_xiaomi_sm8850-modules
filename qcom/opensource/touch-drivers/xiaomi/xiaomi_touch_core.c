@@ -603,7 +603,7 @@ static void xiaomi_touch_resume_work(struct work_struct *work)
 	if (!xiaomi_touch_data || !xiaomi_touch_driver_param)
 		return;
 	if (!xiaomi_touch_data->is_suspend) {
-		LOG_ERROR("touch id %d is resume, stop resume", touch_id);
+		LOG_DEBUG("touch id %d already awake, skipping resume", touch_id);
 		return;
 	}
 	XIAOMI_TOUCH_UTC_PRINT("");
@@ -657,7 +657,7 @@ static void xiaomi_touch_suspend_work(struct work_struct *work)
 	if (!xiaomi_touch_data || !xiaomi_touch_driver_param)
 		return;
 	if (xiaomi_touch_data->is_suspend) {
-		LOG_ERROR("touch id %d is suspend, stop suspend", touch_id);
+		LOG_DEBUG("touch id %d already suspended, skipping suspend", touch_id);
 		return;
 	}
 	XIAOMI_TOUCH_UTC_PRINT("");
@@ -703,7 +703,7 @@ static void xiaomi_touch_suspend_tddi(s8 touch_id)
 	if (!xiaomi_touch_data || !xiaomi_touch_driver_param)
 		return;
 	if (xiaomi_touch_data->is_suspend) {
-		LOG_ERROR("touch id %d is suspend, stop suspend", touch_id);
+		LOG_DEBUG("touch id %d already suspended, skipping suspend", touch_id);
 		return;
 	}
 	if (!xiaomi_touch_driver_param->hardware_operation.get_tddi_status) {
