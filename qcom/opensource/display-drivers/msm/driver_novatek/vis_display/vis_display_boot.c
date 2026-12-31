@@ -108,7 +108,11 @@ int sendPQ(struct vis_usecase_info *pstUsecaseInfo)
 		return VIS_ERROR_FAIL;
 	}
 
-	err = request_firmware(&fw, filename, &spi->dev);
+	/*
+	 * ODM firmware is normally supplied by ueventd via the sysfs fallback.
+	 * Report a failure only after both lookup paths have failed.
+	 */
+	err = firmware_request_nowarn(&fw, filename, &spi->dev);
 	if (err < 0) {
 		VIS_LOG_ERR("It is failed to read PQ bin file %s, err = %d\n", filename, err);
 		spi_dev_put(spi);
@@ -226,7 +230,8 @@ long loadBootCode(int enCodeType, bool bReloadCode)
 	if (enCodeType == EN_CODE_TYPE_BOOTCODE) {
 		pstCodeInfo = &gstBootcodeInfo;
 		if (bReloadCode) {
-			err = request_firmware(&pstFw, VIS_BOOTCODE_FILENAME, &spi->dev);
+			err = firmware_request_nowarn(&pstFw, VIS_BOOTCODE_FILENAME,
+						      &spi->dev);
 			if (err < 0) {
 				VIS_LOG_ERR("It is failed to read boot code(%s), err = %d\n",
 					    VIS_BOOTCODE_FILENAME, err);
@@ -239,7 +244,8 @@ long loadBootCode(int enCodeType, bool bReloadCode)
 	} else if (enCodeType == EN_CODE_TYPE_MAINCODE) {
 		pstCodeInfo = &gstMaincodeInfo;
 		if (bReloadCode) {
-			err = request_firmware(&pstFw, VIS_MAINCODE_FILENAME, &spi->dev);
+			err = firmware_request_nowarn(&pstFw, VIS_MAINCODE_FILENAME,
+						      &spi->dev);
 			if (err < 0) {
 				VIS_LOG_ERR("It is failed to read main code(%s), err = %d\n",
 					    VIS_MAINCODE_FILENAME, err);
