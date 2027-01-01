@@ -946,12 +946,15 @@ static ssize_t retire_frame_event_show(struct device *device,
 
 static DEVICE_ATTR_RO(vsync_event);
 static DEVICE_ATTR_RO(measured_fps);
+/* Give the SystemUI counter a separate label from vendor graphics controls. */
+static DEVICE_ATTR(systemui_measured_fps, 0444, measured_fps_show, NULL);
 static DEVICE_ATTR_RW(fps_periodicity_ms);
 static DEVICE_ATTR_RO(retire_frame_event);
 
 static struct attribute *sde_crtc_dev_attrs[] = {
 	&dev_attr_vsync_event.attr,
 	&dev_attr_measured_fps.attr,
+	&dev_attr_systemui_measured_fps.attr,
 	&dev_attr_fps_periodicity_ms.attr,
 	&dev_attr_retire_frame_event.attr,
 	NULL
